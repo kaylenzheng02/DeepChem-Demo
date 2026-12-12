@@ -21,22 +21,111 @@ PUBCHEM_NAME_URL = (
     "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/"
     "{name}/property/SMILES/TXT"
 )
+PUBCHEM_AUTOCOMPLETE_URL = (
+    "https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/compound/"
+    "{prefix}/json?limit={limit}"
+)
 COMMON_MOLECULES = [
     "acetaminophen",
     "acetic acid",
+    "acetone",
+    "adenine",
+    "adrenaline",
+    "alanine",
+    "ammonia",
+    "aniline",
+    "ascorbic acid",
+    "aspartame",
     "aspirin",
+    "atropine",
+    "benzaldehyde",
     "benzene",
+    "benzoic acid",
+    "butane",
+    "butanol",
     "caffeine",
+    "camphor",
+    "capsaicin",
+    "carbon dioxide",
+    "chloroform",
     "cholesterol",
     "citric acid",
+    "codeine",
+    "cortisol",
+    "creatine",
+    "cysteine",
+    "diethyl ether",
+    "dopamine",
+    "estradiol",
+    "ethane",
     "ethanol",
+    "ethylene",
+    "ethylene glycol",
+    "folic acid",
+    "formaldehyde",
+    "formic acid",
+    "fructose",
     "glucose",
+    "glutamic acid",
+    "glycerol",
+    "glycine",
+    "guanine",
+    "hexane",
+    "histamine",
+    "hydrogen peroxide",
     "ibuprofen",
+    "indole",
+    "isopropanol",
+    "lactic acid",
+    "lactose",
+    "leucine",
+    "limonene",
+    "lysine",
+    "malic acid",
+    "mannitol",
+    "melatonin",
+    "menthol",
+    "methane",
     "methanol",
     "morphine",
+    "naphthalene",
     "nicotine",
+    "nitrobenzene",
+    "norepinephrine",
+    "octane",
+    "oleic acid",
+    "oxalic acid",
+    "palmitic acid",
     "penicillin",
+    "phenol",
+    "phenylalanine",
+    "propane",
+    "pyridine",
+    "pyruvic acid",
+    "quercetin",
+    "quinine",
+    "resveratrol",
+    "riboflavin",
+    "salicylic acid",
+    "serotonin",
+    "stearic acid",
+    "styrene",
     "sucrose",
+    "sulfuric acid",
+    "tartaric acid",
+    "testosterone",
+    "theobromine",
+    "thymine",
+    "toluene",
+    "tryptophan",
+    "tyrosine",
+    "uracil",
+    "urea",
+    "uric acid",
+    "valine",
+    "vanillin",
+    "water",
+    "xylitol",
 ]
 
 # Use the computer's trusted certificates for Hugging Face and PubChem.
@@ -80,14 +169,14 @@ def resolve_molecule_name(name):
         response = requests.get(url, timeout=10)
     except requests.RequestException as request_error:
         raise ValueError(
-            "PubChem could not be reached. Check your internet connection or "
-            "try entering a SMILES string."
+            "PubChem could not be reached. Check your internet connection "
+            "and try again."
         ) from request_error
 
     if response.status_code == 404:
         raise ValueError(
             f"PubChem could not find a molecule named '{name}'. "
-            "Check the spelling or try a SMILES string."
+            "Check the spelling, or try another name for it."
         )
 
     try:
@@ -107,6 +196,49 @@ def suggest_molecule_name(name):
     """Return the closest familiar molecule name, when one is similar."""
     matches = get_close_matches(name.lower(), COMMON_MOLECULES, n=1, cutoff=0.55)
     return matches[0] if matches else None
+
+
+def suggest_molecules(typed_text, limit=8):
+    """Return molecule names to offer while someone is still typing.
+
+    Familiar names are listed first so the box responds instantly even when
+    PubChem is slow or unreachable, then PubChem's own suggestions fill the
+    rest of the list.
+    """
+    typed_text = typed_text.strip()
+    if not typed_text:
+        return []
+
+    lowered = typed_text.lower()
+    familiar = [n for n in COMMON_MOLECULES if n.startswith(lowered)]
+
+    try:
+        response = requests.get(
+            PUBCHEM_AUTOCOMPLETE_URL.format(
+                prefix=quote(typed_text, safe=""),
+                # Ask for extra, because the prefix filter below drops some.
+                limit=limit * 3,
+            ),
+            timeout=4,
+        )
+        response.raise_for_status()
+        from_pubchem = response.json().get("dictionary_terms", {}).get(
+            "compound", []
+        )
+    except (requests.RequestException, ValueError):
+        from_pubchem = []
+
+    # Only ever offer names that begin with what was typed, so the list always
+    # looks like a continuation of the word in the box.
+    from_pubchem = [n for n in from_pubchem if n.lower().startswith(lowered)]
+
+    names = []
+    already_seen = set()
+    for name in familiar + from_pubchem:
+        if name.lower() not in already_seen:
+            already_seen.add(name.lower())
+            names.append(name)
+    return names[:limit]
 
 
 def molecule_image_data_url(molecule):

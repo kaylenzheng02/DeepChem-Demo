@@ -1,0 +1,8 @@
+# Extra packages for test_deepchem.py, the local DeepChem training example.
+# This also installs everything the website needs.
+-r requirements.txt
+deepchem==2.8.1.dev20260821122258
+numpy==1.26.4
+pandas==3.0.6
+scikit-learn==1.9.1
+matplotlib==3.11.2

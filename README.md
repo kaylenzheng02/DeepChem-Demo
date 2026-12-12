@@ -12,7 +12,8 @@ The result includes:
 - predicted log solubility (`logS`);
 - predicted solubility in `mol/L` and `g/L`;
 - molecular weight and a rough solubility category; and
-- a Google-inspired search-results interface.
+- a Google-inspired search-results interface with live name suggestions
+  from PubChem.
 
 ## Setup
 
@@ -33,11 +34,16 @@ python app.py
 Then open <http://127.0.0.1:5000> and enter `ethanol`, `aspirin`, or `caffeine`.
 The first launch downloads approximately 177 MB of model files into the ignored
 `hf_cache` folder. Later launches reuse that local cache. Molecule-name lookup
-needs an internet connection; advanced users can select SMILES to skip PubChem.
+and the search suggestions both need an internet connection.
 
 No training is required for the website. `test_deepchem.py` remains as a
 separate learning example that demonstrates local DeepChem training,
-evaluation, baseline comparison, and graphing.
+evaluation, baseline comparison, and graphing. It needs some heavier
+packages, so install those only if you want to run it:
+
+```powershell
+python -m pip install -r requirements-training.txt
+```
 
 ## Important limitation
 

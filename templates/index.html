@@ -14,7 +14,19 @@
         <button type="button" class="nav-button" id="about-open">About</button>
         <a href="https://huggingface.co/khanfs/ChemSolubilityBERTa" target="_blank" rel="noreferrer">Model</a>
         <div class="nav-spacer"></div>
-        <span class="apps-icon" aria-hidden="true">&#8942;&#8942;&#8942;</span>
+        <div class="apps-menu-wrap">
+            <button type="button" class="apps-button" id="apps-open" aria-label="Open the apps menu"
+                aria-expanded="false" aria-controls="apps-panel">
+                <span class="apps-grid" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </span>
+            </button>
+            <div class="apps-panel" id="apps-panel" hidden>
+                <img class="cat-portrait" src="{{ url_for('static', filename='pallas-cat.png') }}"
+                    alt="A Pallas's cat" width="96" height="96">
+                <span class="cat-caption">meow</span>
+            </div>
+        </div>
         <img class="profile-bubble" src="{{ url_for('static', filename='tibetan-fox.png') }}"
             alt="Tibetan fox" width="40" height="40">
     </header>
@@ -24,7 +36,6 @@
             <a class="wordmark" href="{{ url_for('home') }}" aria-label="Molecule search home">
                 <img src="{{ url_for('static', filename='google-logo.png') }}" alt="Google">
             </a>
-            <p class="tagline">Search a molecule. Get an AI solubility estimate.</p>
 
             <form method="post" id="molecule-form">
                 <div class="search-wrap">
@@ -36,10 +47,6 @@
                             placeholder="Search a molecule, like aspirin" maxlength="500"
                             autocomplete="off" aria-label="Molecule search"
                             aria-autocomplete="list" aria-controls="autocomplete-list" required autofocus>
-                        <select id="input_type" name="input_type" aria-label="Input type">
-                            <option value="name" {% if input_type == "name" %}selected{% endif %}>Name</option>
-                            <option value="smiles" {% if input_type == "smiles" %}selected{% endif %}>SMILES</option>
-                        </select>
                     </div>
                     <div class="autocomplete-panel" id="autocomplete-panel" hidden>
                         <ul id="autocomplete-list" role="listbox"></ul>
@@ -121,13 +128,7 @@
                     </div>
 
                     <p class="result-category">{{ result.category }}</p>
-                    <h1 class="result-title">
-                        {%- if result.input_type == "smiles" -%}
-                            {{ result.submitted_value }}
-                        {%- else -%}
-                            {{ result.submitted_value|capitalize }}
-                        {%- endif -%}
-                    </h1>
+                    <h1 class="result-title">{{ result.submitted_value|capitalize }}</h1>
 
                     <div class="result-tabs" role="tablist" aria-label="Result sections">
                         <button type="button" role="tab" aria-selected="true" data-tab="overview">Overview</button>
@@ -135,7 +136,7 @@
                         <button type="button" role="tab" aria-selected="false" data-tab="model">Model details</button>
                     </div>
 
-                    <section class="tab-panel active" id="tab-overview" role="tabpanel">
+                    <section class="tab-panel" id="tab-overview" role="tabpanel">
                         <dl class="answer-grid">
                             <div class="featured-answer">
                                 <dt>Predicted log solubility</dt>
@@ -171,6 +172,13 @@
                                 <span>Canonical SMILES</span>
                                 <code>{{ result.canonical_smiles }}</code>
                                 <button type="button" class="copy-button" data-copy="{{ result.canonical_smiles|e }}">Copy SMILES</button>
+                                {% if "@" in result.canonical_smiles %}
+                                    <p class="smiles-note">
+                                        <code>@</code> and <code>@@</code> are not typos: they mark a
+                                        stereocentre, recording how the groups around that atom sit in
+                                        3D. Removing them would describe a different molecule.
+                                    </p>
+                                {% endif %}
                             </div>
                         </div>
                     </section>
@@ -194,11 +202,46 @@
         <p class="about-label">About this project</p>
         <h2 id="about-title">A simple AI experiment for molecular solubility</h2>
         <p>
-            Enter a familiar molecule name and PubChem finds its chemical structure.
-            ChemSolubilityBERTa, a Hugging Face model, estimates its water solubility
-            while RDKit draws the molecule and converts the result into useful units.
+            This site estimates how well a molecule dissolves in water. Type a familiar
+            name such as <strong>caffeine</strong> and it does the rest.
         </p>
-        <p>Predictions are educational estimates and should not replace laboratory measurements.</p>
+
+        <h3>How a search works</h3>
+        <ol class="about-steps">
+            <li>
+                <strong>PubChem</strong> turns the name you typed into a SMILES string,
+                the notation chemists use to write a whole structure on one line.
+            </li>
+            <li>
+                <strong>ChemSolubilityBERTa</strong>, a transformer on Hugging Face
+                fine-tuned on the ESOL dataset, reads that SMILES and predicts a log
+                solubility value.
+            </li>
+            <li>
+                <strong>RDKit</strong> draws the 2D structure and supplies the molecular
+                weight used to convert the prediction into everyday units.
+            </li>
+        </ol>
+
+        <h3>Reading the numbers</h3>
+        <p>
+            The headline figure is <strong>logS</strong>, the base-10 logarithm of
+            solubility in moles per litre. A logS of -2 means roughly 0.01 mol/L, and
+            each step down the scale is another tenfold drop, so -3 is ten times less
+            soluble than -2. Multiplying the mol/L figure by the molecular weight gives
+            the grams-per-litre value, which is usually the easier one to picture.
+        </p>
+
+        <h3>Limitations</h3>
+        <p>
+            These are educational estimates, not laboratory measurements. The model sees
+            only the structure, so it cannot know your temperature, pH, salt form, or
+            crystal polymorph, and each of those moves real solubility substantially.
+            ESOL is also a small dataset of mostly small, neutral organic molecules, so
+            salts, very large molecules, and unusual chemistry fall outside what the
+            model ever learned. Treat a prediction as a starting point for an experiment
+            rather than a replacement for one.
+        </p>
     </dialog>
 
     <div class="loading-overlay" id="loading-overlay" hidden aria-live="assertive">
@@ -221,42 +264,102 @@
         const commonMolecules = {{ common_molecules|tojson }};
         const form = document.querySelector("#molecule-form");
         const moleculeInput = document.querySelector("#query");
-        const inputType = document.querySelector("#input_type");
         const autocompletePanel = document.querySelector("#autocomplete-panel");
         const autocompleteList = document.querySelector("#autocomplete-list");
         const loadingOverlay = document.querySelector("#loading-overlay");
         const examples = ["ethanol", "aspirin", "caffeine", "acetaminophen", "benzene"];
 
         function chooseMolecule(name, submit = false) {
-            inputType.value = "name";
             moleculeInput.value = name;
             autocompletePanel.hidden = true;
             if (submit) form.requestSubmit();
             else moleculeInput.focus();
         }
 
-        function updateAutocomplete() {
-            const searchText = moleculeInput.value.trim().toLowerCase();
-            const matches = inputType.value === "name" && searchText
-                ? commonMolecules.filter((name) => name.includes(searchText)).slice(0, 6)
-                : [];
+        let highlighted = -1;
+        let suggestTimer;
+        let latestRequest = 0;
 
+        function suggestionButtons() {
+            return [...autocompleteList.querySelectorAll("button")];
+        }
+
+        function highlight(index) {
+            const options = suggestionButtons();
+            options.forEach((option, i) => {
+                option.classList.toggle("is-highlighted", i === index);
+            });
+            highlighted = index;
+        }
+
+        function showSuggestions(names) {
             autocompleteList.replaceChildren();
-            matches.forEach((name) => {
+            names.forEach((name) => {
                 const item = document.createElement("li");
                 const button = document.createElement("button");
                 button.type = "button";
+                button.setAttribute("role", "option");
                 button.textContent = name;
-                button.addEventListener("click", () => chooseMolecule(name));
+                button.addEventListener("click", () => chooseMolecule(name, true));
                 item.appendChild(button);
                 autocompleteList.appendChild(item);
             });
-            autocompletePanel.hidden = matches.length === 0;
+            autocompletePanel.hidden = names.length === 0;
+            highlighted = -1;
         }
+
+        function familiarMatches(searchText) {
+            return commonMolecules
+                .filter((name) => name.startsWith(searchText))
+                .slice(0, 8);
+        }
+
+        function updateAutocomplete() {
+            const searchText = moleculeInput.value.trim().toLowerCase();
+            if (!searchText) {
+                autocompletePanel.hidden = true;
+                return;
+            }
+
+            // Show familiar names straight away, then let PubChem improve on them.
+            showSuggestions(familiarMatches(searchText));
+
+            clearTimeout(suggestTimer);
+            const thisRequest = ++latestRequest;
+            suggestTimer = setTimeout(async () => {
+                try {
+                    const response = await fetch(`/suggest?q=${encodeURIComponent(searchText)}`);
+                    if (!response.ok) return;
+                    const names = await response.json();
+                    const stillRelevant = thisRequest === latestRequest
+                        && moleculeInput.value.trim().toLowerCase() === searchText;
+                    if (stillRelevant && names.length) showSuggestions(names);
+                } catch (suggestError) {
+                    // Keep the familiar names already on screen.
+                }
+            }, 180);
+        }
+
+        moleculeInput.addEventListener("keydown", (event) => {
+            const options = suggestionButtons();
+            if (autocompletePanel.hidden || options.length === 0) return;
+
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                highlight((highlighted + 1) % options.length);
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                highlight((highlighted - 1 + options.length) % options.length);
+            } else if (event.key === "Enter" && highlighted >= 0) {
+                event.preventDefault();
+                chooseMolecule(options[highlighted].textContent, true);
+            } else if (event.key === "Escape") {
+                autocompletePanel.hidden = true;
+            }
+        });
 
         moleculeInput.addEventListener("input", updateAutocomplete);
         moleculeInput.addEventListener("focus", updateAutocomplete);
-        inputType.addEventListener("change", updateAutocomplete);
         document.addEventListener("click", (event) => {
             if (!event.target.closest(".search-wrap")) autocompletePanel.hidden = true;
         });
@@ -284,9 +387,7 @@
                     item.setAttribute("aria-selected", String(item === tab));
                 });
                 document.querySelectorAll(".tab-panel").forEach((panel) => {
-                    const isActive = panel.id === `tab-${tab.dataset.tab}`;
-                    panel.hidden = !isActive;
-                    panel.classList.toggle("active", isActive);
+                    panel.hidden = panel.id !== `tab-${tab.dataset.tab}`;
                 });
             });
         });
@@ -308,6 +409,22 @@
                     if (status) status.textContent = "";
                 }, 1400);
             });
+        });
+
+        const appsButton = document.querySelector("#apps-open");
+        const appsPanel = document.querySelector("#apps-panel");
+
+        function setAppsPanel(open) {
+            appsPanel.hidden = !open;
+            appsButton.setAttribute("aria-expanded", String(open));
+        }
+
+        appsButton.addEventListener("click", () => setAppsPanel(appsPanel.hidden));
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest(".apps-menu-wrap")) setAppsPanel(false);
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") setAppsPanel(false);
         });
 
         const aboutDialog = document.querySelector("#about-dialog");

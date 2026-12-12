@@ -1,6 +1,7 @@
-﻿deepchem-env/
+deepchem-env/
 __pycache__/
 *.pyc
 .vscode/
 saved_model/
 hf_cache/
+predicted_vs_measured.png
