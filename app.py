@@ -6,7 +6,7 @@ from flask import Flask, jsonify, render_template, request
 
 from model_utils import (
     COMMON_MOLECULES,
-    load_huggingface_model,
+    load_solubility_model,
     predict_molecule,
     resolve_molecule_name,
     suggest_molecule_name,
@@ -15,7 +15,7 @@ from model_utils import (
 
 
 app = Flask(__name__)
-model, tokenizer = load_huggingface_model()
+model, tokenizer = load_solubility_model()
 
 
 @app.route("/", methods=["GET", "POST"])

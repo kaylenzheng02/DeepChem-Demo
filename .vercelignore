@@ -1,0 +1,7 @@
+deepchem-env/
+hf_cache/
+saved_model/
+__pycache__/
+test_deepchem.py
+requirements-training.txt
+predicted_vs_measured.png

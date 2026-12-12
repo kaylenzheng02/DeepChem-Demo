@@ -6,16 +6,17 @@ import os
 from io import BytesIO
 from urllib.parse import quote
 
+import numpy
+import onnxruntime
 import requests
-import torch
 import truststore
 from rdkit import Chem
 from rdkit.Chem import Descriptors, Draw
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from tokenizers import Tokenizer
 
 
 PROJECT_FOLDER = os.path.dirname(os.path.abspath(__file__))
-HF_CACHE_FOLDER = os.path.join(PROJECT_FOLDER, "hf_cache")
+ONNX_FOLDER = os.path.join(PROJECT_FOLDER, "onnx_model")
 HF_MODEL_NAME = "khanfs/ChemSolubilityBERTa"
 PUBCHEM_NAME_URL = (
     "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/"
@@ -132,18 +133,20 @@ COMMON_MOLECULES = [
 truststore.inject_into_ssl()
 
 
-def load_huggingface_model():
-    """Download once, cache locally, and return ChemSolubilityBERTa."""
-    print(f"Loading {HF_MODEL_NAME} from Hugging Face...")
-    tokenizer = AutoTokenizer.from_pretrained(
-        HF_MODEL_NAME,
-        cache_dir=HF_CACHE_FOLDER,
+def load_solubility_model():
+    """Load the ChemSolubilityBERTa copy stored in the onnx_model folder.
+
+    The model was exported from Hugging Face to the ONNX format, which lets
+    the website run it without PyTorch. That keeps the install small enough
+    to deploy, and means nothing is downloaded when the site starts.
+    """
+    print("Loading the ChemSolubilityBERTa model...")
+    model = onnxruntime.InferenceSession(
+        os.path.join(ONNX_FOLDER, "model.onnx"),
+        providers=["CPUExecutionProvider"],
     )
-    model = AutoModelForSequenceClassification.from_pretrained(
-        HF_MODEL_NAME,
-        cache_dir=HF_CACHE_FOLDER,
-    )
-    model.eval()
+    tokenizer = Tokenizer.from_file(os.path.join(ONNX_FOLDER, "tokenizer.json"))
+    tokenizer.enable_truncation(max_length=512)
     return model, tokenizer
 
 
@@ -274,15 +277,15 @@ def predict_molecule(model, tokenizer, smiles):
         raise ValueError("That does not appear to be a valid SMILES string.")
 
     canonical_smiles = Chem.MolToSmiles(molecule)
-    model_inputs = tokenizer(
-        canonical_smiles,
-        return_tensors="pt",
-        truncation=True,
-        max_length=512,
-    )
-    with torch.no_grad():
-        model_output = model(**model_inputs)
-    log_solubility = float(model_output.logits.squeeze().item())
+    encoded = tokenizer.encode(canonical_smiles)
+
+    # The model expects whole batches, so wrap each list in another list.
+    model_inputs = {
+        "input_ids": numpy.array([encoded.ids], dtype=numpy.int64),
+        "attention_mask": numpy.array([encoded.attention_mask], dtype=numpy.int64),
+    }
+    model_output = model.run(None, model_inputs)
+    log_solubility = float(model_output[0][0][0])
 
     molar_solubility = 10 ** log_solubility
     molecular_weight = float(Descriptors.MolWt(molecule))
