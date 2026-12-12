@@ -44,3 +44,9 @@ evaluation, baseline comparison, and graphing.
 ChemSolubilityBERTa is a prototype, and this website provides an educational
 estimate rather than a laboratory result. Temperature, pH, salt form, and
 crystal structure can substantially affect real solubility.
+
+## Image credit
+
+The Tibetan fox (`Vulpes ferrilata`) avatar in the header is cropped from a
+[photograph by James Eaton](https://commons.wikimedia.org/wiki/File:Tibetan_Fox_(Vulpes_ferrilata).jpg)
+on Wikimedia Commons, released under CC0 (public domain dedication).
