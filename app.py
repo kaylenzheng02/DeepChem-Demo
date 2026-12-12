@@ -56,7 +56,9 @@ def home():
 @app.route("/suggest")
 def suggest():
     """Return molecule name suggestions for the search box, as JSON."""
-    typed_text = request.args.get("q", "")[:100]
+    typed_text = request.args.get("q", "")
+    # Ignore anything past 100 characters; nobody types a longer name.
+    typed_text = typed_text[:100]
     return jsonify(suggest_molecules(typed_text))
 
 

@@ -201,10 +201,7 @@
         <button type="button" class="dialog-close" id="about-close" aria-label="Close About dialog">&times;</button>
         <p class="about-label">About this project</p>
         <h2 id="about-title">A simple AI experiment for molecular solubility</h2>
-        <p>
-            This site estimates how well a molecule dissolves in water. Type a familiar
-            name such as <strong>caffeine</strong> and it does the rest.
-        </p>
+        <p>This site estimates how well a molecule dissolves in water.</p>
 
         <h3>How a search works</h3>
         <ol class="about-steps">
@@ -239,8 +236,7 @@
             crystal polymorph, and each of those moves real solubility substantially.
             ESOL is also a small dataset of mostly small, neutral organic molecules, so
             salts, very large molecules, and unusual chemistry fall outside what the
-            model ever learned. Treat a prediction as a starting point for an experiment
-            rather than a replacement for one.
+            model ever learned.
         </p>
     </dialog>
 
@@ -267,7 +263,6 @@
         const autocompletePanel = document.querySelector("#autocomplete-panel");
         const autocompleteList = document.querySelector("#autocomplete-list");
         const loadingOverlay = document.querySelector("#loading-overlay");
-        const examples = ["ethanol", "aspirin", "caffeine", "acetaminophen", "benzene"];
 
         function chooseMolecule(name, submit = false) {
             moleculeInput.value = name;
@@ -358,8 +353,25 @@
             }
         });
 
-        moleculeInput.addEventListener("input", updateAutocomplete);
-        moleculeInput.addEventListener("focus", updateAutocomplete);
+        // The search box is focused automatically when the page loads, which
+        // would otherwise pop the suggestions open over a finished result.
+        // Wait until the person actually clicks or types before offering any.
+        let personHasActed = false;
+
+        function openSuggestionsOnlyIfAsked() {
+            if (personHasActed) updateAutocomplete();
+        }
+
+        document.addEventListener("pointerdown", () => {
+            personHasActed = true;
+        });
+
+        moleculeInput.addEventListener("input", () => {
+            personHasActed = true;
+            updateAutocomplete();
+        });
+        moleculeInput.addEventListener("focus", openSuggestionsOnlyIfAsked);
+        moleculeInput.addEventListener("click", openSuggestionsOnlyIfAsked);
         document.addEventListener("click", (event) => {
             if (!event.target.closest(".search-wrap")) autocompletePanel.hidden = true;
         });
@@ -378,7 +390,11 @@
         });
 
         document.querySelector("#feeling-soluble").addEventListener("click", () => {
-            chooseMolecule(examples[Math.floor(Math.random() * examples.length)], true);
+            // Any of the familiar molecules, except whatever is already in the box.
+            const current = moleculeInput.value.trim().toLowerCase();
+            const choices = commonMolecules.filter((name) => name !== current);
+            const pool = choices.length ? choices : commonMolecules;
+            chooseMolecule(pool[Math.floor(Math.random() * pool.length)], true);
         });
 
         document.querySelectorAll("[data-tab]").forEach((tab) => {

@@ -195,50 +195,67 @@ def resolve_molecule_name(name):
 def suggest_molecule_name(name):
     """Return the closest familiar molecule name, when one is similar."""
     matches = get_close_matches(name.lower(), COMMON_MOLECULES, n=1, cutoff=0.55)
-    return matches[0] if matches else None
+    if matches:
+        return matches[0]
+    return None
+
+
+def ask_pubchem_for_names(typed_text, limit):
+    """Ask PubChem for molecule names that begin with the text typed so far."""
+    # Ask for extra names, because suggest_molecules drops some of them below.
+    url = PUBCHEM_AUTOCOMPLETE_URL.format(
+        prefix=quote(typed_text, safe=""),
+        limit=limit * 3,
+    )
+
+    try:
+        response = requests.get(url, timeout=4)
+        response.raise_for_status()
+        answer = response.json()
+    except requests.RequestException:
+        # No internet, or PubChem is busy. The familiar names still work.
+        return []
+    except ValueError:
+        # PubChem sent something that was not JSON.
+        return []
+
+    all_terms = answer.get("dictionary_terms", {})
+    return all_terms.get("compound", [])
 
 
 def suggest_molecules(typed_text, limit=8):
     """Return molecule names to offer while someone is still typing.
 
-    Familiar names are listed first so the box responds instantly even when
-    PubChem is slow or unreachable, then PubChem's own suggestions fill the
-    rest of the list.
+    Familiar names come first, so the search box still suggests something
+    when PubChem is slow or unreachable. PubChem then fills the rest.
     """
     typed_text = typed_text.strip()
     if not typed_text:
         return []
 
-    lowered = typed_text.lower()
-    familiar = [n for n in COMMON_MOLECULES if n.startswith(lowered)]
+    typed_lowercase = typed_text.lower()
 
-    try:
-        response = requests.get(
-            PUBCHEM_AUTOCOMPLETE_URL.format(
-                prefix=quote(typed_text, safe=""),
-                # Ask for extra, because the prefix filter below drops some.
-                limit=limit * 3,
-            ),
-            timeout=4,
-        )
-        response.raise_for_status()
-        from_pubchem = response.json().get("dictionary_terms", {}).get(
-            "compound", []
-        )
-    except (requests.RequestException, ValueError):
-        from_pubchem = []
+    familiar_names = []
+    for molecule in COMMON_MOLECULES:
+        if molecule.startswith(typed_lowercase):
+            familiar_names.append(molecule)
 
-    # Only ever offer names that begin with what was typed, so the list always
-    # looks like a continuation of the word in the box.
-    from_pubchem = [n for n in from_pubchem if n.lower().startswith(lowered)]
+    pubchem_names = ask_pubchem_for_names(typed_text, limit)
 
-    names = []
-    already_seen = set()
-    for name in familiar + from_pubchem:
-        if name.lower() not in already_seen:
-            already_seen.add(name.lower())
-            names.append(name)
-    return names[:limit]
+    suggestions = []
+    names_already_added = []
+    for name in familiar_names + pubchem_names:
+        # Only offer a name that starts with what was typed, so the list
+        # always reads as a continuation of the word in the box.
+        if not name.lower().startswith(typed_lowercase):
+            continue
+        if name.lower() in names_already_added:
+            continue
+
+        names_already_added.append(name.lower())
+        suggestions.append(name)
+
+    return suggestions[:limit]
 
 
 def molecule_image_data_url(molecule):
