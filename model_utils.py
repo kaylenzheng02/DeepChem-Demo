@@ -1,6 +1,7 @@
 """Hugging Face model and chemistry helpers for the solubility website."""
 
 import base64
+from difflib import get_close_matches
 import os
 from io import BytesIO
 from urllib.parse import quote
@@ -20,6 +21,23 @@ PUBCHEM_NAME_URL = (
     "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/"
     "{name}/property/SMILES/TXT"
 )
+COMMON_MOLECULES = [
+    "acetaminophen",
+    "acetic acid",
+    "aspirin",
+    "benzene",
+    "caffeine",
+    "cholesterol",
+    "citric acid",
+    "ethanol",
+    "glucose",
+    "ibuprofen",
+    "methanol",
+    "morphine",
+    "nicotine",
+    "penicillin",
+    "sucrose",
+]
 
 # Use the computer's trusted certificates for Hugging Face and PubChem.
 truststore.inject_into_ssl()
@@ -83,6 +101,12 @@ def resolve_molecule_name(name):
     if not smiles or Chem.MolFromSmiles(smiles) is None:
         raise ValueError("PubChem returned a structure that could not be read.")
     return smiles
+
+
+def suggest_molecule_name(name):
+    """Return the closest familiar molecule name, when one is similar."""
+    matches = get_close_matches(name.lower(), COMMON_MOLECULES, n=1, cutoff=0.55)
+    return matches[0] if matches else None
 
 
 def molecule_image_data_url(molecule):

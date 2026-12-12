@@ -11,49 +11,85 @@
 </head>
 <body class="{% if result or error %}has-results{% endif %}">
     <header class="top-nav">
-        <a href="#about">About</a>
+        <button type="button" class="nav-button" id="about-open">About</button>
         <a href="https://huggingface.co/khanfs/ChemSolubilityBERTa" target="_blank" rel="noreferrer">Model</a>
         <div class="nav-spacer"></div>
-        <span class="nav-label">Chemistry search</span>
-        <span class="apps-icon" aria-hidden="true">⠿</span>
-        <span class="profile-bubble" aria-label="Water molecule">H₂O</span>
+        <span class="apps-icon" aria-hidden="true">&#8942;&#8942;&#8942;</span>
+        <img class="profile-bubble" src="{{ url_for('static', filename='tibetan-fox.svg') }}"
+            alt="Tibetan fox" width="40" height="40">
     </header>
 
     <main>
         <section class="search-home">
             <a class="wordmark" href="{{ url_for('home') }}" aria-label="Molecule search home">
-                <img
-                    src="{{ url_for('static', filename='google-logo.png') }}"
-                    alt="Google"
-                >
+                <img src="{{ url_for('static', filename='google-logo.png') }}" alt="Google">
             </a>
             <p class="tagline">Search a molecule. Get an AI solubility estimate.</p>
 
             <form method="post" id="molecule-form">
-                <div class="search-bar">
-                    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"></path>
-                    </svg>
-                    <input id="query" name="query" type="text" value="{{ query }}"
-                        placeholder="Search a molecule, like aspirin" maxlength="500"
-                        autocomplete="off" aria-label="Molecule search" required autofocus>
-                    <select id="input_type" name="input_type" aria-label="Input type">
-                        <option value="name" {% if input_type == "name" %}selected{% endif %}>Name</option>
-                        <option value="smiles" {% if input_type == "smiles" %}selected{% endif %}>SMILES</option>
-                    </select>
+                <div class="search-wrap">
+                    <div class="search-bar">
+                        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"></path>
+                        </svg>
+                        <input id="query" name="query" type="text" value="{{ query }}"
+                            placeholder="Search a molecule, like aspirin" maxlength="500"
+                            autocomplete="off" aria-label="Molecule search"
+                            aria-autocomplete="list" aria-controls="autocomplete-list" required autofocus>
+                        <select id="input_type" name="input_type" aria-label="Input type">
+                            <option value="name" {% if input_type == "name" %}selected{% endif %}>Name</option>
+                            <option value="smiles" {% if input_type == "smiles" %}selected{% endif %}>SMILES</option>
+                        </select>
+                    </div>
+                    <div class="autocomplete-panel" id="autocomplete-panel" hidden>
+                        <ul id="autocomplete-list" role="listbox"></ul>
+                    </div>
                 </div>
+
                 <div class="search-actions">
                     <button type="submit">Solubility Search</button>
                     <button type="button" id="feeling-soluble">I'm Feeling Soluble</button>
                 </div>
             </form>
 
-            <p class="quick-searches">
-                Try:
-                <button type="button" data-molecule="ethanol">ethanol</button>
-                <button type="button" data-molecule="aspirin">aspirin</button>
-                <button type="button" data-molecule="caffeine">caffeine</button>
-            </p>
+            <div class="quick-searches">
+                <button type="button" class="shortcut shortcut--ethanol" data-molecule="ethanol">
+                    <span class="shortcut-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <line x1="7" y1="8" x2="12" y2="15.5"></line>
+                            <line x1="12" y1="15.5" x2="17.5" y2="9"></line>
+                            <circle cx="7" cy="8" r="3"></circle>
+                            <circle cx="12" cy="15.5" r="2.4"></circle>
+                            <circle cx="17.5" cy="9" r="2.7"></circle>
+                        </svg>
+                    </span>
+                    <span class="shortcut-label">ethanol</span>
+                </button>
+                <button type="button" class="shortcut shortcut--aspirin" data-molecule="aspirin">
+                    <span class="shortcut-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <line x1="7" y1="8" x2="12" y2="15.5"></line>
+                            <line x1="12" y1="15.5" x2="17.5" y2="9"></line>
+                            <circle cx="7" cy="8" r="3"></circle>
+                            <circle cx="12" cy="15.5" r="2.4"></circle>
+                            <circle cx="17.5" cy="9" r="2.7"></circle>
+                        </svg>
+                    </span>
+                    <span class="shortcut-label">aspirin</span>
+                </button>
+                <button type="button" class="shortcut shortcut--caffeine" data-molecule="caffeine">
+                    <span class="shortcut-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <line x1="7" y1="8" x2="12" y2="15.5"></line>
+                            <line x1="12" y1="15.5" x2="17.5" y2="9"></line>
+                            <circle cx="7" cy="8" r="3"></circle>
+                            <circle cx="12" cy="15.5" r="2.4"></circle>
+                            <circle cx="17.5" cy="9" r="2.7"></circle>
+                        </svg>
+                    </span>
+                    <span class="shortcut-label">caffeine</span>
+                </button>
+            </div>
         </section>
 
         {% if error %}
@@ -62,6 +98,12 @@
                 <div class="error-result">
                     <h2>We couldn't complete that search</h2>
                     <p>{{ error }}</p>
+                    {% if suggestion %}
+                        <p class="did-you-mean">
+                            Did you mean
+                            <button type="button" data-suggestion="{{ suggestion }}">{{ suggestion }}</button>?
+                        </p>
+                    {% endif %}
                 </div>
             </section>
         {% endif %}
@@ -74,66 +116,98 @@
                         <span class="result-favicon">S</span>
                         <div>
                             <span>Solubility Search</span>
-                            <small>Hugging Face · {{ result.model_name }}</small>
+                            <small>Hugging Face &middot; {{ result.model_name }}</small>
                         </div>
                     </div>
 
-                    <div class="result-grid">
-                        <div class="result-copy">
-                            <p class="result-category">{{ result.category }}</p>
-                            <h1>{{ result.submitted_value|capitalize }}</h1>
-                            <p class="canonical-smiles">{{ result.canonical_smiles }}</p>
+                    <p class="result-category">{{ result.category }}</p>
+                    <h1 class="result-title">
+                        {%- if result.input_type == "smiles" -%}
+                            {{ result.submitted_value }}
+                        {%- else -%}
+                            {{ result.submitted_value|capitalize }}
+                        {%- endif -%}
+                    </h1>
 
-                            <dl class="answer-grid">
-                                <div class="featured-answer">
-                                    <dt>Predicted log solubility</dt>
-                                    <dd>{{ "%.2f"|format(result.log_solubility) }}</dd>
-                                    <small>log<sub>10</sub>(mol/L)</small>
-                                </div>
-                                <div>
-                                    <dt>Molar solubility</dt>
-                                    <dd>{{ "%.3g"|format(result.molar_solubility) }} mol/L</dd>
-                                </div>
-                                <div>
-                                    <dt>Mass solubility</dt>
-                                    <dd>{{ "%.3g"|format(result.grams_per_litre) }} g/L</dd>
-                                </div>
-                                <div>
-                                    <dt>Molecular weight</dt>
-                                    <dd>{{ "%.2f"|format(result.molecular_weight) }} g/mol</dd>
-                                </div>
-                            </dl>
-                        </div>
-
-                        <div class="molecule-panel">
-                            <img src="{{ result.image_url }}" alt="2D drawing of {{ result.submitted_value }}">
-                            <span>Structure generated with RDKit</span>
-                        </div>
+                    <div class="result-tabs" role="tablist" aria-label="Result sections">
+                        <button type="button" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+                        <button type="button" role="tab" aria-selected="false" data-tab="structure">Structure</button>
+                        <button type="button" role="tab" aria-selected="false" data-tab="model">Model details</button>
                     </div>
+
+                    <section class="tab-panel active" id="tab-overview" role="tabpanel">
+                        <dl class="answer-grid">
+                            <div class="featured-answer">
+                                <dt>Predicted log solubility</dt>
+                                <dd>{{ "%.2f"|format(result.log_solubility) }}</dd>
+                                <small>log<sub>10</sub>(mol/L)</small>
+                                <button type="button" class="copy-button" data-copy="{{ '%.2f'|format(result.log_solubility) }}">Copy</button>
+                            </div>
+                            <div>
+                                <dt>Molar solubility</dt>
+                                <dd>{{ "%.3g"|format(result.molar_solubility) }} mol/L</dd>
+                                <button type="button" class="copy-button" data-copy="{{ '%.3g'|format(result.molar_solubility) }} mol/L">Copy</button>
+                            </div>
+                            <div>
+                                <dt>Mass solubility</dt>
+                                <dd>{{ "%.3g"|format(result.grams_per_litre) }} g/L</dd>
+                                <button type="button" class="copy-button" data-copy="{{ '%.3g'|format(result.grams_per_litre) }} g/L">Copy</button>
+                            </div>
+                            <div>
+                                <dt>Molecular weight</dt>
+                                <dd>{{ "%.2f"|format(result.molecular_weight) }} g/mol</dd>
+                                <button type="button" class="copy-button" data-copy="{{ '%.2f'|format(result.molecular_weight) }} g/mol">Copy</button>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="tab-panel" id="tab-structure" role="tabpanel" hidden>
+                        <div class="structure-view">
+                            <div class="molecule-panel">
+                                <img src="{{ result.image_url }}" alt="2D drawing of {{ result.submitted_value }}">
+                                <span>Structure generated with RDKit</span>
+                            </div>
+                            <div class="smiles-card">
+                                <span>Canonical SMILES</span>
+                                <code>{{ result.canonical_smiles }}</code>
+                                <button type="button" class="copy-button" data-copy="{{ result.canonical_smiles|e }}">Copy SMILES</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="tab-panel" id="tab-model" role="tabpanel" hidden>
+                        <div class="model-details">
+                            <h2>ChemSolubilityBERTa</h2>
+                            <p>This Hugging Face transformer was fine-tuned on the ESOL dataset to estimate aqueous solubility from a SMILES string.</p>
+                            <p>The output is an educational prediction, not a laboratory measurement. Temperature, pH, salt form, and crystal structure can change real solubility.</p>
+                            <a href="https://huggingface.co/khanfs/ChemSolubilityBERTa" target="_blank" rel="noreferrer">View the model card</a>
+                        </div>
+                    </section>
                 </article>
-
-                <aside class="ai-note">
-                    <span class="sparkle" aria-hidden="true">✦</span>
-                    <div>
-                        <strong>AI estimate</strong>
-                        <p>ChemSolubilityBERTa predicts from the molecule's SMILES representation. Treat this as an educational estimate—not a laboratory measurement.</p>
-                    </div>
-                </aside>
+                <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
             </section>
         {% endif %}
-
-        <section class="about-section" id="about">
-            <p class="about-label">About this project</p>
-            <h2>A simple AI experiment for molecular solubility</h2>
-            <p>
-                Enter a familiar molecule name and PubChem finds its chemical
-                structure. ChemSolubilityBERTa, a Hugging Face model, estimates
-                its water solubility while RDKit draws the molecule and converts
-                the result into useful units. Predictions are educational
-                estimates and should not replace laboratory measurements.
-            </p>
-        </section>
     </main>
+
+    <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title">
+        <button type="button" class="dialog-close" id="about-close" aria-label="Close About dialog">&times;</button>
+        <p class="about-label">About this project</p>
+        <h2 id="about-title">A simple AI experiment for molecular solubility</h2>
+        <p>
+            Enter a familiar molecule name and PubChem finds its chemical structure.
+            ChemSolubilityBERTa, a Hugging Face model, estimates its water solubility
+            while RDKit draws the molecule and converts the result into useful units.
+        </p>
+        <p>Predictions are educational estimates and should not replace laboratory measurements.</p>
+    </dialog>
+
+    <div class="loading-overlay" id="loading-overlay" hidden aria-live="assertive">
+        <div class="loading-card">
+            <div class="loading-spinner" aria-hidden="true"></div>
+            <strong>Searching molecular space...</strong>
+            <span>Checking PubChem and running ChemSolubilityBERTa</span>
+        </div>
+    </div>
 
     <footer>
         <span>Water solubility demo</span>
@@ -144,23 +218,103 @@
     </footer>
 
     <script>
+        const commonMolecules = {{ common_molecules|tojson }};
         const form = document.querySelector("#molecule-form");
         const moleculeInput = document.querySelector("#query");
         const inputType = document.querySelector("#input_type");
+        const autocompletePanel = document.querySelector("#autocomplete-panel");
+        const autocompleteList = document.querySelector("#autocomplete-list");
+        const loadingOverlay = document.querySelector("#loading-overlay");
         const examples = ["ethanol", "aspirin", "caffeine", "acetaminophen", "benzene"];
 
-        document.querySelectorAll("[data-molecule]").forEach((button) => {
-            button.addEventListener("click", () => {
-                inputType.value = "name";
-                moleculeInput.value = button.dataset.molecule;
-                moleculeInput.focus();
+        function chooseMolecule(name, submit = false) {
+            inputType.value = "name";
+            moleculeInput.value = name;
+            autocompletePanel.hidden = true;
+            if (submit) form.requestSubmit();
+            else moleculeInput.focus();
+        }
+
+        function updateAutocomplete() {
+            const searchText = moleculeInput.value.trim().toLowerCase();
+            const matches = inputType.value === "name" && searchText
+                ? commonMolecules.filter((name) => name.includes(searchText)).slice(0, 6)
+                : [];
+
+            autocompleteList.replaceChildren();
+            matches.forEach((name) => {
+                const item = document.createElement("li");
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = name;
+                button.addEventListener("click", () => chooseMolecule(name));
+                item.appendChild(button);
+                autocompleteList.appendChild(item);
             });
+            autocompletePanel.hidden = matches.length === 0;
+        }
+
+        moleculeInput.addEventListener("input", updateAutocomplete);
+        moleculeInput.addEventListener("focus", updateAutocomplete);
+        inputType.addEventListener("change", updateAutocomplete);
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest(".search-wrap")) autocompletePanel.hidden = true;
+        });
+
+        form.addEventListener("submit", () => {
+            autocompletePanel.hidden = true;
+            loadingOverlay.hidden = false;
+        });
+
+        document.querySelectorAll("[data-molecule]").forEach((button) => {
+            button.addEventListener("click", () => chooseMolecule(button.dataset.molecule));
+        });
+
+        document.querySelectorAll("[data-suggestion]").forEach((button) => {
+            button.addEventListener("click", () => chooseMolecule(button.dataset.suggestion, true));
         });
 
         document.querySelector("#feeling-soluble").addEventListener("click", () => {
-            inputType.value = "name";
-            moleculeInput.value = examples[Math.floor(Math.random() * examples.length)];
-            form.requestSubmit();
+            chooseMolecule(examples[Math.floor(Math.random() * examples.length)], true);
+        });
+
+        document.querySelectorAll("[data-tab]").forEach((tab) => {
+            tab.addEventListener("click", () => {
+                document.querySelectorAll("[data-tab]").forEach((item) => {
+                    item.setAttribute("aria-selected", String(item === tab));
+                });
+                document.querySelectorAll(".tab-panel").forEach((panel) => {
+                    const isActive = panel.id === `tab-${tab.dataset.tab}`;
+                    panel.hidden = !isActive;
+                    panel.classList.toggle("active", isActive);
+                });
+            });
+        });
+
+        document.querySelectorAll("[data-copy]").forEach((button) => {
+            button.addEventListener("click", async () => {
+                const originalText = button.textContent;
+                const status = document.querySelector("#copy-status");
+                try {
+                    await navigator.clipboard.writeText(button.dataset.copy);
+                    button.textContent = "Copied";
+                    if (status) status.textContent = "Copied to clipboard.";
+                } catch (copyError) {
+                    button.textContent = "Press Ctrl+C";
+                    if (status) status.textContent = "Copying was blocked, so select the value instead.";
+                }
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    if (status) status.textContent = "";
+                }, 1400);
+            });
+        });
+
+        const aboutDialog = document.querySelector("#about-dialog");
+        document.querySelector("#about-open").addEventListener("click", () => aboutDialog.showModal());
+        document.querySelector("#about-close").addEventListener("click", () => aboutDialog.close());
+        aboutDialog.addEventListener("click", (event) => {
+            if (event.target === aboutDialog) aboutDialog.close();
         });
     </script>
 </body>

@@ -5,9 +5,11 @@ import os
 from flask import Flask, render_template, request
 
 from model_utils import (
+    COMMON_MOLECULES,
     load_huggingface_model,
     predict_molecule,
     resolve_molecule_name,
+    suggest_molecule_name,
 )
 
 
@@ -20,6 +22,7 @@ def home():
     """Display the input form and handle submitted molecules."""
     result = None
     error = None
+    suggestion = None
     query = ""
     input_type = "name"
 
@@ -45,6 +48,8 @@ def home():
                 result["input_type"] = input_type
             except ValueError as prediction_error:
                 error = str(prediction_error)
+                if input_type == "name" and "could not find" in error.lower():
+                    suggestion = suggest_molecule_name(query)
 
     return render_template(
         "index.html",
@@ -52,6 +57,8 @@ def home():
         input_type=input_type,
         result=result,
         error=error,
+        suggestion=suggestion,
+        common_molecules=COMMON_MOLECULES,
     )
 
 

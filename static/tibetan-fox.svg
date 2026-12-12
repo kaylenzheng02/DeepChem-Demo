@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tibetan fox">
+    <title>Tibetan fox</title>
+    <defs>
+        <clipPath id="fox-circle"><circle cx="32" cy="32" r="32"/></clipPath>
+        <linearGradient id="fox-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#cfe4f3"/>
+            <stop offset="1" stop-color="#9dc0da"/>
+        </linearGradient>
+        <linearGradient id="fox-crown" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c87b3f"/>
+            <stop offset="1" stop-color="#ab5e2d"/>
+        </linearGradient>
+    </defs>
+
+    <g clip-path="url(#fox-circle)">
+        <rect width="64" height="64" fill="url(#fox-sky)"/>
+        <path d="M0 44 C14 40 24 46 36 44 C48 42 58 45 64 43 L64 64 L0 64 Z" fill="#8ea893"/>
+
+        <!-- ears -->
+        <path d="M11 31 L14 11 L29 21 Z" fill="url(#fox-crown)"/>
+        <path d="M53 31 L50 11 L35 21 Z" fill="url(#fox-crown)"/>
+        <path d="M16 26 L18 16 L26 22 Z" fill="#6d4b39"/>
+        <path d="M48 26 L46 16 L38 22 Z" fill="#6d4b39"/>
+
+        <!-- neck ruff -->
+        <path d="M32 59 C15 59 7 50 10 41 L54 41 C57 50 49 59 32 59 Z" fill="#9ba7ad"/>
+
+        <!-- boxy head -->
+        <path d="M32 14 C45 14 52 19 52 25 L52 36 C52 47 43 53 32 53 C21 53 12 47 12 36 L12 25 C12 19 19 14 32 14 Z" fill="#c4cdd2"/>
+
+        <!-- rust crown -->
+        <path d="M32 14 C45 14 52 19 52 25 L52 32 C45 27 38 25 32 25 C26 25 19 27 12 32 L12 25 C12 19 19 14 32 14 Z" fill="url(#fox-crown)"/>
+
+        <!-- cheek shading -->
+        <path d="M12 34 C18 32 23 34 24 40 L12 40 Z" fill="#b0bac1"/>
+        <path d="M52 34 C46 32 41 34 40 40 L52 40 Z" fill="#b0bac1"/>
+
+        <!-- narrow squinting eyes -->
+        <path d="M17 34 Q23 29 29 34 Q23 36.5 17 34 Z" fill="#edb84f"/>
+        <ellipse cx="23" cy="33.2" rx="1.5" ry="2.1" fill="#1c1c1c"/>
+        <path d="M17 34 Q23 29 29 34 Q23 31.4 17 34 Z" fill="#4a4a4a"/>
+
+        <path d="M35 34 Q41 29 47 34 Q41 36.5 35 34 Z" fill="#edb84f"/>
+        <ellipse cx="41" cy="33.2" rx="1.5" ry="2.1" fill="#1c1c1c"/>
+        <path d="M35 34 Q41 29 47 34 Q41 31.4 35 34 Z" fill="#4a4a4a"/>
+
+        <!-- pale muzzle -->
+        <path d="M32 37 C37 37 41 40 41 44 C41 48 37 51 32 51 C27 51 23 48 23 44 C23 40 27 37 32 37 Z" fill="#eff3f4"/>
+        <path d="M29.3 42.2 L34.7 42.2 L32 45.6 Z" fill="#232323"/>
+        <path d="M32 45.6 L32 47.4" stroke="#6b7278" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M32 47.4 Q29 49.4 27.4 47.2" stroke="#6b7278" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+        <path d="M32 47.4 Q35 49.4 36.6 47.2" stroke="#6b7278" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    </g>
+</svg>
