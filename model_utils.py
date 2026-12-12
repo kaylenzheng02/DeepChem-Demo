@@ -1,75 +1,43 @@
-"""Shared model and chemistry helpers for the solubility project."""
+"""Hugging Face model and chemistry helpers for the solubility website."""
 
 import base64
-import json
 import os
 from io import BytesIO
 from urllib.parse import quote
 
-import deepchem as dc
 import requests
+import torch
 import truststore
-from deepchem.models.fcnet import MultitaskRegressor
 from rdkit import Chem
 from rdkit.Chem import Descriptors, Draw
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 
 PROJECT_FOLDER = os.path.dirname(os.path.abspath(__file__))
-MODEL_FOLDER = os.path.join(PROJECT_FOLDER, "saved_model")
-METADATA_FILE = os.path.join(MODEL_FOLDER, "metadata.json")
-FINGERPRINT_SIZE = 1024
+HF_CACHE_FOLDER = os.path.join(PROJECT_FOLDER, "hf_cache")
+HF_MODEL_NAME = "khanfs/ChemSolubilityBERTa"
 PUBCHEM_NAME_URL = (
     "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/"
     "{name}/property/SMILES/TXT"
 )
 
-# Use the computer's trusted certificates for PubChem HTTPS requests.
+# Use the computer's trusted certificates for Hugging Face and PubChem.
 truststore.inject_into_ssl()
 
 
-def create_model():
-    """Create the same neural-network architecture for training or prediction."""
-    return MultitaskRegressor(
-        n_tasks=1,
-        n_features=FINGERPRINT_SIZE,
-        layer_sizes=[1000],
-        dropouts=0.2,
-        learning_rate=0.001,
-        model_dir=MODEL_FOLDER,
+def load_huggingface_model():
+    """Download once, cache locally, and return ChemSolubilityBERTa."""
+    print(f"Loading {HF_MODEL_NAME} from Hugging Face...")
+    tokenizer = AutoTokenizer.from_pretrained(
+        HF_MODEL_NAME,
+        cache_dir=HF_CACHE_FOLDER,
     )
-
-
-def has_saved_model():
-    """Return True when the model folder contains a DeepChem checkpoint."""
-    if not os.path.isdir(MODEL_FOLDER):
-        return False
-    return any(name.startswith("checkpoint") for name in os.listdir(MODEL_FOLDER))
-
-
-def save_metadata(metadata):
-    """Save normalization values and evaluation scores beside the model."""
-    os.makedirs(MODEL_FOLDER, exist_ok=True)
-    with open(METADATA_FILE, "w", encoding="utf-8") as metadata_file:
-        json.dump(metadata, metadata_file, indent=2)
-
-
-def load_model_and_metadata():
-    """Restore the trained model and its supporting metadata."""
-    if not has_saved_model():
-        raise FileNotFoundError(
-            "No trained model was found. Run 'python train_model.py' first."
-        )
-    if not os.path.isfile(METADATA_FILE):
-        raise FileNotFoundError(
-            "Model metadata is missing. Run 'python train_model.py' to create it."
-        )
-
-    with open(METADATA_FILE, encoding="utf-8") as metadata_file:
-        metadata = json.load(metadata_file)
-
-    model = create_model()
-    model.restore()
-    return model, metadata
+    model = AutoModelForSequenceClassification.from_pretrained(
+        HF_MODEL_NAME,
+        cache_dir=HF_CACHE_FOLDER,
+    )
+    model.eval()
+    return model, tokenizer
 
 
 def solubility_category(log_solubility):
@@ -126,22 +94,23 @@ def molecule_image_data_url(molecule):
     return f"data:image/png;base64,{encoded_image}"
 
 
-def predict_molecule(model, metadata, smiles):
-    """Predict solubility and calculate useful display values for one molecule."""
+def predict_molecule(model, tokenizer, smiles):
+    """Predict logS with ChemSolubilityBERTa and calculate display values."""
     molecule = Chem.MolFromSmiles(smiles)
     if molecule is None:
         raise ValueError("That does not appear to be a valid SMILES string.")
 
     canonical_smiles = Chem.MolToSmiles(molecule)
-    featurizer = dc.feat.CircularFingerprint(size=FINGERPRINT_SIZE)
-    fingerprint = featurizer.featurize([canonical_smiles])
-    scaled_prediction = float(model.predict_on_batch(fingerprint).ravel()[0])
-
-    # The training targets are normalized. Convert the network output back to logS.
-    log_solubility = (
-        scaled_prediction * float(metadata["target_standard_deviation"])
-        + float(metadata["target_mean"])
+    model_inputs = tokenizer(
+        canonical_smiles,
+        return_tensors="pt",
+        truncation=True,
+        max_length=512,
     )
+    with torch.no_grad():
+        model_output = model(**model_inputs)
+    log_solubility = float(model_output.logits.squeeze().item())
+
     molar_solubility = 10 ** log_solubility
     molecular_weight = float(Descriptors.MolWt(molecule))
     grams_per_litre = molar_solubility * molecular_weight
@@ -154,4 +123,5 @@ def predict_molecule(model, metadata, smiles):
         "grams_per_litre": grams_per_litre,
         "category": solubility_category(log_solubility),
         "image_url": molecule_image_data_url(molecule),
+        "model_name": HF_MODEL_NAME,
     }

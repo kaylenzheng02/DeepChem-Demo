@@ -5,14 +5,14 @@ import os
 from flask import Flask, render_template, request
 
 from model_utils import (
-    load_model_and_metadata,
+    load_huggingface_model,
     predict_molecule,
     resolve_molecule_name,
 )
 
 
 app = Flask(__name__)
-model, model_metadata = load_model_and_metadata()
+model, tokenizer = load_huggingface_model()
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -40,7 +40,7 @@ def home():
                     if input_type == "name"
                     else query
                 )
-                result = predict_molecule(model, model_metadata, smiles)
+                result = predict_molecule(model, tokenizer, smiles)
                 result["submitted_value"] = query
                 result["input_type"] = input_type
             except ValueError as prediction_error:
@@ -52,8 +52,6 @@ def home():
         input_type=input_type,
         result=result,
         error=error,
-        metrics=model_metadata["test_metrics"],
-        test_molecules=model_metadata["test_molecules"],
     )
 
 

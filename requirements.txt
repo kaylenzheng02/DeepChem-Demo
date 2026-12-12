@@ -15,6 +15,7 @@ fonttools==4.68.0
 frozenlist==1.8.0
 fsspec==2026.9.0
 hyperopt==0.3.0
+huggingface-hub==0.36.2
 idna==3.20
 Jinja2==3.1.6
 joblib==1.6.0
@@ -38,15 +39,19 @@ pytorch-lightning==2.6.6
 PyYAML==6.0.4
 rdkit==2026.9.2
 requests==2.34.2
+regex==2026.12.10
 scikit-learn==1.9.1
 scipy==1.17.1
 setuptools==84.2.1
 sympy==1.15.0rc3
+safetensors==0.4.5
 threadpoolctl==3.8.0
 torch==2.2.1
 torchmetrics==1.9.0
 torchvision==0.17.1
+tokenizers==0.20.3
 tqdm==4.70.1
+transformers==4.46.3
 truststore==0.10.5
 typing_extensions==4.16.0
 tzdata==2026.6
