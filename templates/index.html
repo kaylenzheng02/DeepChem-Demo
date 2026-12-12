@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Solubility Predictor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="card">
+        <p class="eyebrow">DeepChem demo</p>
+        <h1>Molecular Solubility Predictor</h1>
+        <p class="introduction">
+            Enter a molecule as a SMILES string. The neural network will
+            estimate its log solubility in moles per litre.
+        </p>
+
+        <form method="post">
+            <label for="smiles">SMILES string</label>
+            <div class="input-row">
+                <input
+                    id="smiles"
+                    name="smiles"
+                    type="text"
+                    value="{{ smiles }}"
+                    placeholder="For example: CCO"
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit">Predict</button>
+            </div>
+        </form>
+
+        <div class="examples">
+            Try <code>CCO</code> for ethanol or
+            <code>CC(=O)OC1=CC=CC=C1C(=O)O</code> for aspirin.
+        </div>
+
+        {% if prediction is not none %}
+            <section class="result" aria-live="polite">
+                <span>Predicted log solubility</span>
+                <strong>{{ "%.2f"|format(prediction) }}</strong>
+                <small>log<sub>10</sub>(mol/L)</small>
+            </section>
+        {% endif %}
+
+        {% if error %}
+            <p class="error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <p class="note">
+            This is an educational prediction, not a laboratory measurement.
+        </p>
+    </main>
+</body>
+</html>
