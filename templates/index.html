@@ -11,36 +11,64 @@
         <p class="eyebrow">DeepChem demo</p>
         <h1>Molecular Solubility Predictor</h1>
         <p class="introduction">
-            Enter a molecule as a SMILES string. The neural network will
-            estimate its log solubility in moles per litre.
+            Enter a familiar molecule name—no chemical structure code required.
+            The neural network estimates its water solubility and converts the
+            result into useful units.
         </p>
 
         <form method="post">
-            <label for="smiles">SMILES string</label>
+            <label for="query">Molecule</label>
             <div class="input-row">
-                <input
-                    id="smiles"
-                    name="smiles"
-                    type="text"
-                    value="{{ smiles }}"
-                    placeholder="For example: CCO"
-                    autocomplete="off"
-                    required
-                >
+                <select id="input_type" name="input_type" aria-label="Input type">
+                    <option value="name" {% if input_type == "name" %}selected{% endif %}>Name</option>
+                    <option value="smiles" {% if input_type == "smiles" %}selected{% endif %}>SMILES</option>
+                </select>
+                <input id="query" name="query" type="text" value="{{ query }}"
+                    placeholder="For example: aspirin" maxlength="500"
+                    autocomplete="off" required>
                 <button type="submit">Predict</button>
             </div>
         </form>
 
         <div class="examples">
-            Try <code>CCO</code> for ethanol or
-            <code>CC(=O)OC1=CC=CC=C1C(=O)O</code> for aspirin.
+            <span>Try an example:</span>
+            <button type="button" class="example" data-molecule="ethanol">Ethanol</button>
+            <button type="button" class="example" data-molecule="aspirin">Aspirin</button>
+            <button type="button" class="example" data-molecule="caffeine">Caffeine</button>
         </div>
 
-        {% if prediction is not none %}
-            <section class="result" aria-live="polite">
-                <span>Predicted log solubility</span>
-                <strong>{{ "%.2f"|format(prediction) }}</strong>
-                <small>log<sub>10</sub>(mol/L)</small>
+        {% if result %}
+            <section class="prediction" aria-live="polite">
+                <div class="molecule-picture">
+                    <img src="{{ result.image_url }}" alt="2D drawing of the submitted molecule">
+                    {% if result.input_type == "name" %}
+                        <strong class="resolved-name">{{ result.submitted_value }}</strong>
+                    {% endif %}
+                    <code>{{ result.canonical_smiles }}</code>
+                </div>
+
+                <div class="prediction-details">
+                    <p class="category">{{ result.category }}</p>
+                    <h2>Prediction</h2>
+                    <dl class="values">
+                        <div>
+                            <dt>Log solubility</dt>
+                            <dd>{{ "%.2f"|format(result.log_solubility) }} <small>log<sub>10</sub>(mol/L)</small></dd>
+                        </div>
+                        <div>
+                            <dt>Molar solubility</dt>
+                            <dd>{{ "%.3g"|format(result.molar_solubility) }} <small>mol/L</small></dd>
+                        </div>
+                        <div>
+                            <dt>Mass solubility</dt>
+                            <dd>{{ "%.3g"|format(result.grams_per_litre) }} <small>g/L</small></dd>
+                        </div>
+                        <div>
+                            <dt>Molecular weight</dt>
+                            <dd>{{ "%.2f"|format(result.molecular_weight) }} <small>g/mol</small></dd>
+                        </div>
+                    </dl>
+                </div>
             </section>
         {% endif %}
 
@@ -48,9 +76,36 @@
             <p class="error" role="alert">{{ error }}</p>
         {% endif %}
 
+        <section class="model-card">
+            <div>
+                <p class="eyebrow">Model report</p>
+                <h2>Test-set performance</h2>
+                <p>Measured on {{ test_molecules }} structurally separated ESOL molecules.</p>
+            </div>
+            <dl class="metric-grid">
+                <div><dt>RMSE</dt><dd>{{ "%.3f"|format(metrics.RMSE) }}</dd></div>
+                <div><dt>MAE</dt><dd>{{ "%.3f"|format(metrics.MAE) }}</dd></div>
+                <div><dt>R²</dt><dd>{{ "%.3f"|format(metrics.R2) }}</dd></div>
+            </dl>
+        </section>
+
         <p class="note">
-            This is an educational prediction, not a laboratory measurement.
+            Categories are rough guides. Predictions are educational estimates,
+            not laboratory measurements; pH, temperature, salt form, and crystal
+            structure can change real solubility.
         </p>
     </main>
+
+    <script>
+        const moleculeInput = document.querySelector("#query");
+        const inputType = document.querySelector("#input_type");
+        document.querySelectorAll("[data-molecule]").forEach((button) => {
+            button.addEventListener("click", () => {
+                inputType.value = "name";
+                moleculeInput.value = button.dataset.molecule;
+                moleculeInput.focus();
+            });
+        });
+    </script>
 </body>
 </html>

@@ -5,27 +5,22 @@
     background: #edf5f0;
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     min-height: 100vh;
     margin: 0;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    background:
-        radial-gradient(circle at top left, #d7efe0, transparent 38%),
-        #edf5f0;
+    padding: 32px 20px;
+    background: radial-gradient(circle at top left, #d7efe0, transparent 38%), #edf5f0;
 }
 
 .card {
-    width: min(680px, 100%);
+    width: min(920px, 100%);
+    margin: auto;
     padding: clamp(28px, 6vw, 56px);
     border: 1px solid #d2dfd7;
     border-radius: 24px;
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.95);
     box-shadow: 0 24px 70px rgba(31, 66, 47, 0.12);
 }
 
@@ -45,35 +40,34 @@ h1 {
     letter-spacing: -0.04em;
 }
 
+h2 { margin: 0 0 12px; }
+
 .introduction {
-    max-width: 55ch;
+    max-width: 60ch;
     margin: 20px 0 32px;
     color: #53615a;
     font-size: 1.05rem;
     line-height: 1.65;
 }
 
-label {
-    display: block;
-    margin-bottom: 9px;
-    font-weight: 700;
-}
+label { display: block; margin-bottom: 9px; font-weight: 700; }
+.input-row { display: flex; gap: 10px; }
 
-.input-row {
-    display: flex;
-    gap: 10px;
-}
-
-input {
+input, select {
     min-width: 0;
-    flex: 1;
     padding: 14px 16px;
     border: 1px solid #b8c9bf;
     border-radius: 10px;
+    color: #18211d;
+    background: white;
     font: inherit;
 }
 
-input:focus {
+input { flex: 1; }
+
+select { flex: 0 0 110px; }
+
+input:focus, select:focus {
     border-color: #26724a;
     outline: 3px solid rgba(38, 114, 74, 0.16);
 }
@@ -89,44 +83,108 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    background: #1d5d3b;
-}
+button:hover { background: #1d5d3b; }
 
 .examples {
-    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
     color: #65726b;
     font-size: 0.86rem;
-    line-height: 1.6;
 }
 
+.example {
+    padding: 6px 10px;
+    border: 1px solid #c5d7cc;
+    color: #26724a;
+    background: #f2f8f4;
+    font-size: 0.82rem;
+}
+
+.example:hover { background: #e2f0e7; }
+
 code {
-    padding: 2px 5px;
+    padding: 4px 7px;
     border-radius: 5px;
     background: #edf3ef;
     overflow-wrap: anywhere;
 }
 
-.result {
+.prediction {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.85fr) 1.15fr;
+    gap: 30px;
+    margin-top: 34px;
+    padding: 24px;
+    border-radius: 18px;
+    background: #e9f5ed;
+}
+
+.molecule-picture {
+    display: grid;
+    align-content: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.molecule-picture img {
+    width: 100%;
+    border-radius: 12px;
+    background: white;
+}
+
+.resolved-name { text-transform: capitalize; }
+
+.category {
+    display: inline-block;
+    margin: 0 0 10px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    color: #175332;
+    background: #cce8d5;
+    font-size: 0.82rem;
+    font-weight: 750;
+}
+
+.values { margin: 0; }
+
+.values div {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 11px 0;
+    border-bottom: 1px solid #cbded1;
+}
+
+.values dt { color: #52635a; }
+.values dd { margin: 0; font-weight: 750; text-align: right; }
+.values small { color: #62746a; font-weight: 500; }
+
+.model-card {
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: end;
-    gap: 4px 20px;
-    margin-top: 28px;
-    padding: 20px;
-    border-radius: 14px;
-    color: #16432d;
-    background: #e4f4e9;
+    gap: 32px;
+    align-items: center;
+    margin-top: 34px;
+    padding-top: 28px;
+    border-top: 1px solid #dbe5df;
 }
 
-.result strong {
-    grid-row: span 2;
-    font-size: 2.5rem;
+.model-card p:not(.eyebrow) { margin: 0; color: #68756e; }
+.metric-grid { display: flex; gap: 10px; margin: 0; }
+
+.metric-grid div {
+    min-width: 78px;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    background: #f0f5f2;
 }
 
-.result small {
-    color: #51715e;
-}
+.metric-grid dt { color: #68756e; font-size: 0.75rem; }
+.metric-grid dd { margin: 3px 0 0; font-size: 1.1rem; font-weight: 800; }
 
 .error {
     margin-top: 22px;
@@ -140,14 +198,13 @@ code {
     margin: 32px 0 0;
     color: #7a857f;
     font-size: 0.78rem;
+    line-height: 1.55;
 }
 
-@media (max-width: 540px) {
-    .input-row {
-        flex-direction: column;
-    }
-
-    button {
-        width: 100%;
-    }
+@media (max-width: 680px) {
+    .input-row, .prediction, .model-card { display: flex; flex-direction: column; }
+    .metric-grid { width: 100%; }
+    .metric-grid div { flex: 1; min-width: 0; }
+    .input-row button { width: 100%; }
+    select { flex-basis: auto; width: 100%; }
 }

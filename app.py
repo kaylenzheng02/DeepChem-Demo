@@ -2,100 +2,62 @@
 
 import os
 
-import deepchem as dc
-import numpy as np
-import torch
-import truststore
-from deepchem.models.fcnet import MultitaskRegressor
 from flask import Flask, render_template, request
-from rdkit import Chem
+
+from model_utils import (
+    load_model_and_metadata,
+    predict_molecule,
+    resolve_molecule_name,
+)
 
 
-truststore.inject_into_ssl()
-
-# Create the Flask application.
 app = Flask(__name__)
-
-# Store the trained model beside this file so it can be reused.
-PROJECT_FOLDER = os.path.dirname(os.path.abspath(__file__))
-MODEL_FOLDER = os.path.join(PROJECT_FOLDER, "saved_model")
-
-
-def load_or_train_model():
-    """Restore a saved model, or train and save one if none exists yet."""
-    np.random.seed(0)
-    torch.manual_seed(0)
-
-    print("Loading the ESOL dataset...")
-    tasks, datasets, transformers = dc.molnet.load_delaney(
-        featurizer="ECFP",
-        splitter="scaffold",
-    )
-    train_dataset, _, _ = datasets
-
-    solubility_model = MultitaskRegressor(
-        n_tasks=len(tasks),
-        n_features=1024,
-        layer_sizes=[1000],
-        dropouts=0.2,
-        learning_rate=0.001,
-        model_dir=MODEL_FOLDER,
-    )
-
-    # DeepChem names its PyTorch checkpoint files "checkpoint*.pt".
-    saved_files = os.listdir(MODEL_FOLDER) if os.path.isdir(MODEL_FOLDER) else []
-    has_checkpoint = any(name.startswith("checkpoint") for name in saved_files)
-
-    if has_checkpoint:
-        print("Restoring the saved model...")
-        solubility_model.restore()
-    else:
-        print("No saved model found. Training for 30 epochs...")
-        solubility_model.fit(train_dataset, nb_epoch=30)
-        solubility_model.save_checkpoint()
-        print(f"Saved the trained model in {MODEL_FOLDER}")
-
-    return solubility_model, transformers
-
-
-model, data_transformers = load_or_train_model()
-fingerprint_maker = dc.feat.CircularFingerprint(size=1024)
-
-
-def predict_solubility(smiles):
-    """Return predicted log solubility for one valid SMILES string."""
-    fingerprint = fingerprint_maker.featurize([smiles])
-    scaled_prediction = model.predict_on_batch(fingerprint)
-    prediction = dc.trans.undo_transforms(scaled_prediction, data_transformers)
-    return float(prediction.ravel()[0])
+model, model_metadata = load_model_and_metadata()
 
 
 @app.route("/", methods=["GET", "POST"])
 def home():
     """Display the input form and handle submitted molecules."""
-    prediction = None
+    result = None
     error = None
-    smiles = ""
+    query = ""
+    input_type = "name"
 
     if request.method == "POST":
-        smiles = request.form.get("smiles", "").strip()
+        query = request.form.get("query", "").strip()
+        input_type = request.form.get("input_type", "name")
 
-        if not smiles:
-            error = "Enter a SMILES string first."
-        elif Chem.MolFromSmiles(smiles) is None:
-            error = "That does not appear to be a valid SMILES string."
+        if not query:
+            error = "Enter a molecule name or SMILES string first."
+        elif len(query) > 500:
+            error = "The molecule input must be 500 characters or fewer."
+        elif input_type not in {"name", "smiles"}:
+            error = "Choose molecule name or SMILES as the input type."
         else:
-            prediction = predict_solubility(smiles)
+            try:
+                smiles = (
+                    resolve_molecule_name(query)
+                    if input_type == "name"
+                    else query
+                )
+                result = predict_molecule(model, model_metadata, smiles)
+                result["submitted_value"] = query
+                result["input_type"] = input_type
+            except ValueError as prediction_error:
+                error = str(prediction_error)
 
     return render_template(
         "index.html",
-        smiles=smiles,
-        prediction=prediction,
+        query=query,
+        input_type=input_type,
+        result=result,
         error=error,
+        metrics=model_metadata["test_metrics"],
+        test_molecules=model_metadata["test_molecules"],
     )
 
 
 if __name__ == "__main__":
-    # use_reloader=False prevents the development server from loading the
-    # machine-learning model twice.
-    app.run(debug=True, use_reloader=False)
+    # Set FLASK_DEBUG=1 when you intentionally want development debug mode.
+    debug_mode = os.environ.get("FLASK_DEBUG") == "1"
+    app.run(debug=debug_mode, use_reloader=False)
