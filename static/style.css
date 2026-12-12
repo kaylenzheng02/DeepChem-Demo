@@ -66,11 +66,7 @@ main { width: 100%; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: min(390px, 88vw);
-    padding: 28px 48px;
-    border-radius: 28px;
-    background: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    width: min(320px, 82vw);
 }
 
 .wordmark:hover { text-decoration: none; }
@@ -379,7 +375,7 @@ footer nav { display: flex; gap: 24px; }
     .top-nav > a:first-child, .nav-label { display: none; }
     .search-home { margin-top: 70px; }
     .has-results .search-home { margin-top: 24px; }
-    .wordmark { width: min(330px, 90vw); padding: 22px 38px; }
+    .wordmark { width: min(290px, 82vw); }
     .tagline { font-size: 13px; }
     .search-bar { height: auto; min-height: 52px; flex-wrap: wrap; padding: 10px 13px; }
     .search-bar input { width: calc(100% - 40px); min-height: 30px; }
