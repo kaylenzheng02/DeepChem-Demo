@@ -1,11 +1,21 @@
 {
-  "functions": {
-    "api/index.py": {
-      "includeFiles": "**",
-      "maxDuration": 30
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "app.py",
+          "model_utils.py",
+          "onnx_model/**",
+          "templates/**",
+          "static/**"
+        ]
+      }
     }
-  },
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "api/index.py" }
   ]
 }
